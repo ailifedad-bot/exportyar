@@ -6,6 +6,8 @@ on:
       - "phase-0/baseline-safe-testing"
     paths:
       - "src/calculations/**"
+      - "index.html"
+      - "sw.js"
       - "tests/unit/**"
       - ".github/workflows/test-calculations.yml"
   pull_request:
@@ -38,4 +40,4 @@ jobs:
           node-version: "20"
 
       - name: Run shipment calculator tests
-        run: node --test tests/unit/shipment-calculator.test.mjs
+        run: node --test tests/unit
