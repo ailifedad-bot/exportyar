@@ -14,5 +14,7 @@ export const CURRENCY_METADATA = Object.freeze({
 export const SUPPORTED_CURRENCIES = Object.freeze(Object.keys(CURRENCY_METADATA));
 
 export function getCurrencyMetadata(code) {
-  return typeof code === 'string' ? CURRENCY_METADATA[code] ?? null : null;
+  if (typeof code !== 'string') return null;
+  if (!Object.prototype.hasOwnProperty.call(CURRENCY_METADATA, code)) return null;
+  return CURRENCY_METADATA[code];
 }

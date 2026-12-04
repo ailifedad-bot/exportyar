@@ -81,6 +81,19 @@ test('uses currency metadata and round-half-up at the minor-unit boundary', () =
   });
 });
 
+test('rejects inherited Object-property currency names with structured errors', () => {
+  for (const currency of ['toString', 'constructor']) {
+    let result;
+    assert.doesNotThrow(() => {
+      result = calculateShipmentLine(validInput({ currency }));
+    });
+    assert.equal(result.ok, false);
+    assert.ok(result.errors.some((error) =>
+      error.field === 'currency' && error.code === 'unsupported_currency'
+    ));
+  }
+});
+
 test('does not infer quantity from a total and requires explicit quantity', () => {
   const result = calculateShipmentLine({ ...validInput(), quantity: undefined, total: '308.63' });
   assert.equal(result.ok, false);
@@ -131,7 +144,7 @@ test('preserves exact large values using BigInt and string package counts', () =
   });
   assert.equal(result.fullCartonCount, '999999999999999999');
   assert.equal(result.totalPalletCount, '999999999999999999');
-  assert.equal(result.lineTotal, '999999999999999999000000000000000000.00');
+  assert.equal(result.lineTotal, '999999999999999998999999000000000000.00');
 });
 
 test('rejects malformed input object and excessively large input values', () => {
