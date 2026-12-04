@@ -1,0 +1,45 @@
+name: Exportyar Calculation Tests
+
+on:
+  push:
+    branches:
+      - "phase-0/baseline-safe-testing"
+    paths:
+      - "src/calculations/**"
+      - "index.html"
+      - "sw.js"
+      - "tests/unit/**"
+      - ".github/workflows/test-calculations.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "src/calculations/**"
+      - "index.html"
+      - "sw.js"
+      - "tests/unit/**"
+      - ".github/workflows/test-calculations.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: calculation-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit-tests:
+    name: Run calculation unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Run shipment calculator tests
+        run: node --test tests/unit
