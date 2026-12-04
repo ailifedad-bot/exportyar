@@ -27,7 +27,7 @@ test('Exportyar UI loads the pure shipment calculation module as an ES module', 
 
 test('UI collects explicit quantity, currency, weight, carton and pallet inputs', () => {
   for (const id of ['quantity', 'quantityUnit', 'currency', 'unitW', 'weightUnit', 'perCarton', 'packagingWeight', 'perPallet']) {
-    assert.match(html, new RegExp(`\\['${id}'`), `missing UI field: ${id}`);
+    assert.match(html, new RegExp(\`\\\\['\${id}'\`), \`missing UI field: \${id}\`);
   }
   assert.match(html, /calculateShipmentLine\\(\\{/);
   assert.match(html, /lineTotal/);
