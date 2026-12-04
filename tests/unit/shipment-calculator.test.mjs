@@ -154,3 +154,76 @@ test('rejects malformed input object and excessively large input values', () => 
   });
   assert.equal(validateShipmentLine(validInput({ quantity: '1'.repeat(19) })).ok, false);
 });
+
+test('handles a genuinely fractional carton capacity and exact remainder', () => {
+  const result = valueFor({
+    quantity: '2.5', quantityScale: 3, quantityUnit: 'kg',
+    unitsPerCarton: '0.75', cartonsPerPallet: 3,
+    unitPrice: '1', unitNetWeight: '1', packagingWeight: '0.1',
+  });
+  assert.equal(result.fullCartonCount, '3');
+  assert.equal(result.finalPartialCartonQuantity, '0.25');
+  assert.equal(result.totalCartonCount, '4');
+  assert.equal(result.fullPalletCount, '1');
+  assert.equal(result.remainingCartons, '1');
+  assert.equal(result.totalPalletCount, '2');
+  assert.equal(result.totalGrossWeight, '2.900');
+});
+
+test('rejects negative and malformed net-weight and packaging-weight inputs', () => {
+  for (const field of ['unitNetWeight', 'packagingWeight']) {
+    for (const invalid of ['-0.1', '1e2', '1,5', '']) {
+      const result = validateShipmentLine(validInput({ [field]: invalid }));
+      assert.equal(result.ok, false, field + ': ' + invalid);
+      assert.ok(result.errors.some((error) =>
+        error.field === field && error.code === 'invalid_decimal'
+      ));
+    }
+  }
+});
+
+test('rounds net and gross weights half up only at the three-decimal output boundary', () => {
+  const halfway = valueFor({
+    quantity: '1', unitNetWeight: '1.2345', packagingWeight: '0',
+  });
+  assert.equal(halfway.totalNetWeight, '1.235');
+  assert.equal(halfway.totalGrossWeight, '1.235');
+
+  const belowHalfway = valueFor({
+    quantity: '1', unitNetWeight: '1.2344', packagingWeight: '0',
+  });
+  assert.equal(belowHalfway.totalNetWeight, '1.234');
+  assert.equal(belowHalfway.totalGrossWeight, '1.234');
+});
+
+test('formats every supported currency with its configured minor-unit precision', () => {
+  const expected = {
+    USD: { digits: 2, total: '1.01' },
+    EUR: { digits: 2, total: '1.01' },
+    KZT: { digits: 2, total: '1.01' },
+    IRR: { digits: 0, total: '1' },
+    AED: { digits: 2, total: '1.01' },
+    CNY: { digits: 2, total: '1.01' },
+  };
+  for (const [currency, expectation] of Object.entries(expected)) {
+    const result = valueFor({ quantity: '1', unitPrice: '1.005', currency });
+    assert.equal(result.currencyMinorDigits, expectation.digits, currency);
+    assert.equal(result.lineTotal, expectation.total, currency);
+  }
+});
+
+test('accepts the documented 18-digit integer boundary and rejects overlong decimal input', () => {
+  const atBoundary = validateShipmentLine(validInput({
+    quantity: '999999999999999999', quantityScale: 0,
+  }));
+  assert.equal(atBoundary.ok, true, JSON.stringify(atBoundary.errors));
+
+  const overlong = validateShipmentLine(validInput({
+    unitPrice: '0.' + '1'.repeat(31),
+  }));
+  assert.equal(overlong.ok, false);
+  assert.ok(overlong.errors.some((error) =>
+    error.field === 'unitPrice' && error.code === 'invalid_decimal'
+  ));
+});
+
